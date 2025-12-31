@@ -1,0 +1,31 @@
+default:
+  project:
+    name: "Strategic Plan Classification and Comparisons"
+    description: "Semantic clustering of hospital strategic directions"
+    owner: "Lewis"
+
+  paths:
+    data_raw: "data/raw"
+    data_interim: "data/interim"
+    output: "output"
+    tables: "output/tables"
+    models: "output/models"
+
+  text:
+    heading_weight: 2
+    max_description_chars: 1200
+
+  embeddings:
+    model: "sentence-transformers/all-MiniLM-L6-v2"
+    normalize: true
+
+  hdbscan:
+    minPts_candidates: [3, 4, 5]
+
+  kmeans:
+    k_candidates: [4, 5, 6]
+    n_start: 50
+    algorithm: "Hartigan-Wong"
+
+  logging:
+    verbose: true

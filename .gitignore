@@ -1,0 +1,35 @@
+
+# ---- R / RStudio ----
+.Rhistory
+.RData
+.Rproj.user/
+*.Rproj.user
+
+# ---- renv ----
+renv/library/
+renv/python/
+renv/staging/
+
+# ---- Data ----
+data/raw/
+data/interim/
+data/private/
+
+# ---- Outputs ----
+output/
+*.rds
+*.feather
+*.parquet
+
+# ---- Python / reticulate ----
+.venv/
+__pycache__/
+*.pyc
+.cache/
+.huggingface/
+.env
+
+# ---- OS ----
+Thumbs.db
+.DS_Store
+

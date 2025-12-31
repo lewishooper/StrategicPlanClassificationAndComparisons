@@ -1,0 +1,196 @@
+---
+title: "InitialReadandReview"
+output: html_document
+date: "2025-12-30"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyr)
+library(tidyverse)
+```
+
+## R Markdown
+
+This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
+
+When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
+
+```{r cars}
+df<-readRDS("E:/ExtractStrategies/Extract_Strategies/ResultingData/StrategicPlans122025.rds") %>% # sourdce from extraction project
+  rename(FAC=fac) %>%
+  rename(L1_Heading=priority_title) %>%
+  rename(L1_Text=priority_text) %>%
+  rename(Hospital=hospital_name_text)
+## lets add in the Hospital TYpe.
+TypeAndFAC<-readRDS("E:/Public/HIT/SourceData/FACMOHNames.rds") %>%
+  select(FAC,'Facility Type')%>%
+  rename(Facility_Type='Facility Type')%>%
+  mutate(FAC=as.character(FAC))
+df<-left_join(df,TypeAndFAC,by="FAC")
+df %>%
+  count(FAC, L1_Heading) %>%
+  filter(n > 1)
+df <- df %>%
+  mutate(
+    L1_Heading = enc2utf8(as.character(L1_Heading)),
+    L1_Text = enc2utf8(as.character(L1_Text)),
+    document_structure=enc2utf8(document_structure),
+    overall_quality_notes=enc2utf8(overall_quality_notes)
+  )
+any(is.na(df$L1_Heading))
+
+```
+## first initial steps
+
+Dataframe (df) input successeful no dudplicates and no missing headers
+Also encoding set to UTF8
+
+## now lets explore common phrases in headings and text
+```{r}
+library(tidytext)
+Headings<-df%>%
+select(L1_Heading) %>%
+  group_by(L1_Heading) %>%
+  mutate(exactNum=n()) %>% unique()
+TotalDups<-nrow(df)-nrow(Headings)
+
+```
+The exact language used in the strategic Directions is diverse. Of the `r nrow(Headings)` directions found, that there were only `r TotalDups` The most common of these were people 8, sustainablity 6, and partnerships 5
+This does not represent the Emphasis rather it simply says that at least 8 hospitals had a heading that only said people...
+The next step is to Normalize the text and then look for word frequency.
+
+
+
+## Text Normalization
+
+```{r}
+library(stringr)
+
+df <- df %>%
+  mutate(
+    L1_Heading = str_replace_all(L1_Heading, "[\r\n\t]", " "),
+    L1_Text = str_replace_all(L1_Text, "[\r\n\t]", " "),
+    L1_Heading = str_squish(L1_Heading),
+    L1_Text = str_squish(L1_Text)
+  )
+## remove boilerplate text
+boilerplate <- c(
+  "we will",
+  "our hospital will",
+  "we are committed to",
+  "continue to",
+  "focus on",
+  "supporting the"
+)
+
+remove_boilerplate <- function(x) {
+  for (p in boilerplate) {
+    x <- str_replace_all(
+      x,
+      regex(p, ignore_case = TRUE),
+      ""
+    )
+  }
+  str_squish(x)
+}
+
+df <- df %>%
+  mutate(
+    L1_Text = remove_boilerplate(L1_Text)
+  )
+
+
+```
+Now that the text is normalized we can begin to look into word frequency
+## Word Frequency
+```{r}
+library(tidytext)
+WordCount<-df %>%
+  select(L1_Heading)%>%
+  unnest_tokens(word,L1_Heading)%>%
+  anti_join(stop_words,by="word") %>%
+  group_by(word)%>%
+  mutate(WordCounts=n()) %>%
+  arrange(desc(WordCounts)) %>% unique()%>%
+  head(40,WordCount)
+```
+However as can be seen from the graph below a word based apporach is still quite diverse with over `r nrow(WordCount)` individual words.  
+
+```{r}
+ggplot(WordCount,aes(y=reorder(word,WordCounts),x=WordCounts))+geom_col()+theme_light()+
+  labs(title="Frequency Top 40 Words")+
+  xlab("Frequency")+ylab("Word")
+```
+However as can be seen from the above there is still no real consolidation and a number of the words are quite similar and could be grouped together (finance, resources, sustainablity etc)
+
+Lets use a differnt methodology to see if we can consolidate or unify the overall directions.
+
+## Embedding 
+```{r}
+df <- df %>%
+  mutate(
+    full_text = case_when(
+      !is.na(L1_Text) & L1_Text != "" ~
+        paste(
+          L1_Heading,
+          L1_Heading,   ## we are overweighting the heading text here. 
+          L1_Text,
+          sep = " — "
+        ),
+      TRUE ~
+        paste(
+          L1_Heading,
+          L1_Heading,
+          sep = " — "
+        )
+    ),
+    full_text = str_squish(full_text)
+  )
+## Further Cleanup to help flag generic phrases.
+df <- df %>%
+  mutate(
+    heading_word_count = str_count(L1_Heading, "\\S+"),
+    flag_generic = heading_word_count <= 2
+  )
+## Also flag very long descriptions
+
+df <- df %>%
+  mutate(
+    desc_length = nchar(L1_Text),
+    flag_long = desc_length > 1000
+  )
+
+df %>%
+  count(full_text) %>%
+  filter(n > 1) %>%
+  arrange(desc(n))
+
+## setup 
+keep_vars <- c(
+  "FAC",
+  "Hospital",
+  "Facility_Type",
+  "L1_Heading",
+  "L1_Text",
+  "full_text",
+  "flag_generic",
+  "flag_long"
+)
+df <- df %>% select(all_of(keep_vars))
+
+summary(nchar(df$full_text)) #check if lengths between
+  #Typical range you want:
+#minimum: 10–20 characters
+#median: 80–200
+#max: <2000
+
+#all ok??
+any(is.na(df$full_text))
+any(df$full_text == "")
+# all false??
+# if ok above Then save
+saveRDS(df,file.path("E:/StrategicPlanClassificationAndComparisons/results","forClustering.rds"))
+
+```
+

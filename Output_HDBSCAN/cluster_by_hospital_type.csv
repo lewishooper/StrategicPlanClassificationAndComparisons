@@ -1,0 +1,20 @@
+hosp_type,cluster,n,pct_within_type
+Chronic/Rehab Hospital,4,19,0.7037037037037037
+Chronic/Rehab Hospital,0,8,0.2962962962962963
+Large Community Hospital,4,162,0.8140703517587939
+Large Community Hospital,0,34,0.1708542713567839
+Large Community Hospital,1,1,0.005025125628140704
+Large Community Hospital,2,1,0.005025125628140704
+Large Community Hospital,3,1,0.005025125628140704
+Small Hospital,4,154,0.6695652173913044
+Small Hospital,0,66,0.28695652173913044
+Small Hospital,3,4,0.017391304347826087
+Small Hospital,1,3,0.013043478260869565
+Small Hospital,2,3,0.013043478260869565
+Specialty Children Hospital,4,5,0.5555555555555556
+Specialty Children Hospital,0,4,0.4444444444444444
+Specialty Mental Health Hospital,4,8,0.5333333333333333
+Specialty Mental Health Hospital,0,7,0.4666666666666667
+Teaching Hospital,4,52,0.6842105263157895
+Teaching Hospital,0,24,0.3157894736842105
+NA,4,3,1
